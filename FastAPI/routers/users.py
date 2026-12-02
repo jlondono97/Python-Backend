@@ -1,7 +1,8 @@
-from fastapi import FastAPI
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 # python -m uvicorn users:app --reload
-app = FastAPI()
+router = APIRouter(tags=["users"],
+                    responses={404: {"message": "No encontrado"}})
 
 class User(BaseModel):
     id: int 
@@ -29,12 +30,12 @@ users_list = [User(
                 url = "www.coco.com", 
                 edad = 9)]
 
-@app.get("/users")
+@router.get("/users")
 async def users():
     return users_list
 
 # Path
-@app.get("/user/{id}")
+@router.get("/user/{id}")
 async def user(id: int):
     users = filter(lambda user: user.id == id, users_list)
     try:
@@ -42,15 +43,15 @@ async def user(id: int):
     except:
         return {'error' : 'No se encontro el usuario'}
 
-@app.post("/user/")
+@router.post("/user/", response_model=User, status_code=201)
 async def user(user: User):
     if isinstance(buscar_usuario(user.id), User):
-        return {"error": "Elusuario ya existe"}
+        raise HTTPException(status_code=404, detail="Usuario ya existe")
     
     users_list.append(user)
     return user
 
-@app.put("/user/")
+@router.put("/user/")
 async def user(user: User):
     Encontrar = False
 
@@ -64,7 +65,7 @@ async def user(user: User):
     
     return user
 
-@app.delete("/user/{id}")
+@router.delete("/user/{id}")
 async def user(id: int):
     Encontrar = False
 
@@ -77,7 +78,7 @@ async def user(id: int):
         return {"error": "No se eliminó el usuario"}
 
 # Query
-@app.get("/userquery/")
+@router.get("/userquery/")
 async def user(id: int):
     return buscar_usuario(id)
 
@@ -88,7 +89,7 @@ def buscar_usuario(id: int):
     except:
         return {'error' : 'No se encontro el usuario'}
 
-@app.get("/usersjson")
+@router.get("/usersjson")
 async def usersjson():
     return [{"nombre": "Juan Esteban", "apellido": "Londoño Mejía", "url": "www.juan.com", "edad": 29},
             {"nombre": "Emily", "apellido": "Nutria Oficial", "url": "www.nutriaoficial.com", "edad": 15},
